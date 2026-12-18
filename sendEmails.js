@@ -1,63 +1,107 @@
+
 // sendEmails.js
 const fs = require("fs");
+const path = require("path");
 const nodemailer = require("nodemailer");
 require("dotenv").config();
 
+// ---------- CONFIGURATION ---------- //
+const YOUR_EMAIL = process.env.YOUR_EMAIL;
+const YOUR_APP_PASSWORD = process.env.YOUR_APP_PASSWORD;
 
-// ---------- CONFIG ---------- //
-// Replace with your actual details
-const YOUR_EMAIL = process.env.YOUR_EMAIL;     // your email
-const YOUR_APP_PASSWORD = process.env.YOUR_APP_PASSWORD // App Password (not Gmail password)
-const RESUME_PATH = "./Amar_Dutt_Upadhyay_4YOE_FSD_JS.pdf";            // path to your resume
-const EMAIL_SUBJECT = "Application for Full Stack / Node.js Developer Opportunity";
-const EMAIL_BODY =
-  `Dear HR,
+const RESUME_PATH = path.join(
+  __dirname,
+  "Amar_dutt_upadhyay_4PYOE_SFSD.pdf"
+);
+
+const RESUME_FILENAME = "Amar_Dutt_Upadhyay_Resume.pdf";
+
+const EMAIL_SUBJECT =
+  "Application for Full Stack / Node.js Developer - 4+ Years Experience";
+
+const EMAIL_BODY = `
+Dear HR,
 
 I hope you are doing well.
 
-I am writing to express my interest in a Full Stack / Node.js Developer opportunity at your organization. I have 4+ years of hands-on experience building scalable, high-performance web applications using Node.js, Nest.js, React.js, Next.js, MySQL, MongoDB, Redis, RabbitMQ, and Socket.IO.
+I am writing to express my interest in suitable Full Stack Developer / Node.js Developer opportunities at your organization.
 
-Currently, I am working as a Software Development Engineer at Masterwiz Technologies Pvt. Ltd., where I have been actively involved in designing and developing production-grade applications with a strong focus on scalability, performance optimization, and real-time systems.
+I have 4+ years of professional experience in software development, specializing in JavaScript, TypeScript, Node.js, React.js, and Next.js. My experience includes building scalable REST APIs, microservices, real-time applications, database optimization, Redis caching, automation workflows, and cloud-based deployments.
 
-Some of the key projects I have worked on include:
+Currently, I am working as a Senior Full Stack Developer at AAK Venture Private Limited, where I am responsible for developing production-grade applications, backend services, business workflows, and application infrastructure.
 
-🔹 MyMaster11
-A fantasy sports platform similar to Dream11, where I developed scalable REST APIs, real-time leaderboard systems using Socket.IO, Redis caching, contest management workflows, and background job processing with RabbitMQ. I also contributed to frontend modules and admin dashboards using React.js.
+Some highlights of my technical experience include:
 
-🔹 Sportswiz
-A live cricket score and sports information platform delivering real-time scores, commentary, schedules, and player statistics. Built using Node.js, Nest.js, MySQL, Redis, RabbitMQ, and Socket.IO to support thousands of concurrent users with low-latency updates.
+• Backend Development:
+Node.js, Express.js, Nest.js, REST APIs, Microservices, RabbitMQ, WebSockets and Socket.IO.
 
-🔹 Opinion Trading Platform
-Developed a real-time opinion trading application with second-wise live price fluctuations using Socket.IO. Worked on backend architecture, transaction handling, Redis optimization, RabbitMQ queues, and interactive frontend interfaces for seamless user experience.
+• Frontend Development:
+React.js, Next.js, JavaScript and TypeScript.
 
-🔹 Sportswiz Ecommerce Platform
-Built a complete ecommerce platform for sports merchandise, including backend APIs, admin dashboard, product management, inventory tracking, and frontend ecommerce experience using React.js and Next.js. Integrated Redis caching and AWS S3 for optimized performance and scalable media handling.
+• Database & Performance Optimization:
+MySQL, MongoDB, Redis, database optimization, query optimization and caching strategies. Optimized 150+ MySQL queries, reducing average server response time from 300ms to below 100ms.
 
-I am passionate about building efficient, scalable, and user-focused applications. My expertise includes REST APIs, microservices architecture, JWT authentication, AWS deployment, Redis optimization, Docker, CI/CD pipelines, and modern frontend development practices.
+• Cloud & DevOps:
+AWS, Amazon S3, EC2, Docker, Linux, Nginx, PM2 and CI/CD.
 
-Portfolio: ${process.env.Portfolio}
-LinkedIn: ${process.env.LinkedIn}
-GitHub: ${process.env.GitHub}
-Ptojects: ${process.env.Projects}
+• Automation & AI:
+Playwright, browser automation, workflow automation, AI APIs and AI-assisted development.
 
-Please find my resume attached for your consideration. I would welcome the opportunity to discuss how my skills and experience can contribute to your team.
+I have worked on several production-level applications, including:
+
+1. NamoCart - A full-stack e-commerce platform supporting product catalogs, inventory, customer accounts, authentication, search, orders and administrative workflows.
+
+2. MyMaster11 - A fantasy sports platform involving scalable REST APIs, real-time leaderboards, Redis caching, contest management and background job processing.
+
+3. Sportswiz - A real-time cricket platform delivering live scores, commentary, schedules and player statistics using Node.js, Nest.js, Redis, RabbitMQ and Socket.IO.
+
+4. Opinion Trading Platform - A real-time prediction-based trading platform involving live price updates, transaction handling, event-driven architecture and backend performance optimization.
+
+I am passionate about building efficient, scalable and maintainable applications, and I enjoy solving complex engineering challenges.
+
+Please find my updated resume attached for your consideration. I would appreciate the opportunity to discuss how my technical skills and experience could contribute to your engineering team.
+
+Portfolio: ${process.env.PORTFOLIO || ""}
+LinkedIn: ${process.env.LINKEDIN || ""}
+GitHub: ${process.env.GITHUB || ""}
+Projects: ${process.env.PROJECTS || ""}
 
 Thank you for your time and consideration. I look forward to hearing from you.
 
 Best regards,
 Amar Dutt Upadhyay
-📞 +91${process.env.YOUR_MOBILE}
-📧 ${process.env.YOUR_EMAIL}
+Phone: ${process.env.YOUR_MOBILE || "+91 7272096364"}
+Email: ${YOUR_EMAIL}
+Portfolio: ${process.env.PORTFOLIO || "www.amarduttupadhyay.in"}
 `;
 
-// ---------- READ EMAILS FROM JSON ---------- //
-// Example JSON: { "emails": ["hr1@example.com", "hr2@example.com"] }
-const emailsData = JSON.parse(fs.readFileSync("emails.json", "utf8"));
-const emailList = emailsData.emails;
+// ---------- VALIDATE CONFIGURATION ---------- //
+if (!YOUR_EMAIL || !YOUR_APP_PASSWORD) {
+  throw new Error("Please configure YOUR_EMAIL and YOUR_APP_PASSWORD in .env");
+}
 
-// ---------- SETUP MAILER (works with Gmail/Outlook/Zoho etc.) ---------- //
+if (!fs.existsSync(RESUME_PATH)) {
+  throw new Error(`Resume not found: ${RESUME_PATH}`);
+}
+
+// ---------- READ EMAILS FROM JSON ---------- //
+const emailsData = JSON.parse(
+  fs.readFileSync(path.join(__dirname, "emails.json"), "utf8")
+);
+
+const emailList = [...new Set(
+  (emailsData.emails || [])
+    .map(email => email.trim())
+    .filter(Boolean)
+)];
+
+if (emailList.length === 0) {
+  throw new Error("No email addresses found in emails.json");
+}
+
+// ---------- SETUP MAILER ---------- //
 const transporter = nodemailer.createTransport({
-  host: "smtp.gmail.com",  // change if using Outlook, Zoho, etc.
+  host: "smtp.gmail.com",
   port: 465,
   secure: true,
   auth: {
@@ -66,37 +110,60 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-// ---------- HELPER: wait function ---------- //
+// ---------- DELAY HELPER ---------- //
 function wait(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-// ---------- SEND EMAILS ONE BY ONE WITH DELAY ---------- //
+// ---------- SEND EMAILS ONE BY ONE ---------- //
 async function sendEmails() {
-  for (let email of emailList) {
+  console.log(`Starting email campaign...`);
+  console.log(`Total recipients: ${emailList.length}`);
+  console.log(`Resume: ${RESUME_FILENAME}\n`);
+
+  // Verify SMTP connection
+  await transporter.verify();
+  console.log("SMTP connection successful.\n");
+
+  let successCount = 0;
+  let failedCount = 0;
+
+  for (const email of emailList) {
     try {
-      let info = await transporter.sendMail({
+      const info = await transporter.sendMail({
         from: `"Amar Dutt Upadhyay" <${YOUR_EMAIL}>`,
         to: email,
         subject: EMAIL_SUBJECT,
         text: EMAIL_BODY,
         attachments: [
           {
-            filename: "Amar_Dutt_Upadhyay_4YOE_FSD_JS.pdf",
+            filename: RESUME_FILENAME,
             path: RESUME_PATH,
+            contentType: "application/pdf",
           },
         ],
       });
 
-      console.log(`✅ Sent to ${email} | Message ID: ${info.messageId}`);
+      successCount++;
+      console.log(`SUCCESS: ${email} | Message ID: ${info.messageId}`);
 
-      // Delay 5 seconds before sending next email
-      await wait(5000);
-
-    } catch (err) {
-      console.error(`❌ Failed for ${email}:`, err.message);
+    } catch (error) {
+      failedCount++;
+      console.error(`FAILED: ${email} | ${error.message}`);
     }
+
+    // Wait 5 seconds before next recipient
+    await wait(5000);
   }
+
+  console.log("\n========== EMAIL SUMMARY ==========");
+  console.log(`Total: ${emailList.length}`);
+  console.log(`Successful: ${successCount}`);
+  console.log(`Failed: ${failedCount}`);
+  console.log("===================================\n");
 }
 
-sendEmails();
+sendEmails().catch(error => {
+  console.error("Email campaign error:", error.message);
+  process.exitCode = 1;
+});
